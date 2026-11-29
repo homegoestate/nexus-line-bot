@@ -7,6 +7,7 @@ const { getPilotReply, PILOT_VERSION } = require('../lib/pilot-dispatch');
 const { resolveRequestAccount, isAccountEnabled, isAccountConfigReady } = require('../lib/service-accounts');
 const { createStatelessLineClient } = require('../lib/stateless-line-client');
 const { welcomeContentRevision } = require('../lib/welcome-content');
+const { readMapInquiry, persistMapInquiry } = require('../lib/map-consult-inquiry');
 
 const app = express();
 
@@ -38,6 +39,15 @@ function selectAccount(req, res, next) {
 
 app.get(['/api', '/'], selectAccount, async (req, res) => {
   const account = req.serviceAccount;
+  if (req.query.map === 'inquiry-readiness' && account.legacy) {
+    res.set('Cache-Control', 'no-store');
+    try {
+      await persistMapInquiry(null);
+      return res.status(200).json({ version: 1, ready: true });
+    } catch {
+      return res.status(503).json({ version: 1, ready: false });
+    }
+  }
   if (req.query.pilot === 'version') {
     // Read-only packaging probe: render in memory, never send a LINE reply.
     const probe = await getPilotReply({ type: 'message', mode: 'active', source: { type: 'user' }, replyToken: 'read-only-health-probe', message: { type: 'text', text: '宏國服務體驗' } }, account.destination, { account: account.key });
@@ -110,7 +120,7 @@ function registerWebhook(path, label) {
       if (error) return res.status(error.statusCode === 400 ? 400 : 401).json({ error: 'Invalid LINE webhook' });
       return next();
     });
-  }, (req, res) => {
+  }, async (req, res) => {
     const account = req.serviceAccount;
     if (!account.legacy && req.body?.destination !== account.destination) {
       return res.status(403).json({ error: 'Account destination mismatch' });
@@ -119,7 +129,22 @@ function registerWebhook(path, label) {
       return res.status(400).json({ error: 'Invalid LINE webhook' });
     }
     const events = req.body.events || [];
-    const work = Promise.allSettled(events.map(event => account.legacy
+    const inquiries = [];
+    const otherEvents = [];
+    for (const event of events) {
+      const inquiry = readMapInquiry(event, req.body.destination, account.key);
+      if (inquiry) inquiries.push(inquiry);
+      else otherEvents.push(event);
+    }
+    if (inquiries.length) {
+      try {
+        // Acknowledge only after intake commits. A redelivery uses the same request ID.
+        await Promise.all(inquiries.map(inquiry => persistMapInquiry(inquiry)));
+      } catch {
+        return res.status(503).json({ error: 'Map inquiry storage unavailable' });
+      }
+    }
+    const work = Promise.allSettled(otherEvents.map(event => account.legacy
       ? handleEvent(event, req.body.destination)
       : handleServiceEvent(event, req.body.destination, account))).then(results => {
       results.forEach((result, index) => {
