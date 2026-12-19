@@ -93,10 +93,16 @@ app.get(['/api', '/'], selectAccount, async (req, res) => {
         const callback = await getPilotReply({type:'postback',mode:'active',source:{type:'user'},
           replyToken:'read-only-health-probe',postback:{data:'hghelp:v1:home'}},account.destination,{account:account.key});
         const button = JSON.stringify(welcomeProbe?.messages?.[1]||{}).includes('"data":"hghelp:v1:home"');
+        const reopened = await probeHelper('歡迎圖卡');
+        const tools = welcomeProbe?.messages?.[1]?.contents?.contents?.[0]?.footer?.contents?.[1]?.contents;
         const voteAction=direct?.messages?.[0]?.contents?.body?.contents?.at(-1)?.contents?.[0]?.action;
         const vote=voteAction&&await getPilotReply({type:'postback',mode:'active',source:{type:'user'},
           replyToken:'read-only-health-probe',postback:{data:voteAction.data}},account.destination,{account:account.key});
         privateHelper.helper = { schema:1, enabled:config.enabled, revision:engine.hash(config),
+          welcomeTools:tools?.length===2 && tools[0].action?.uri==='https://homegoestate.github.io/anxin-city/' &&
+            tools[1].action?.uri==='https://homegoestate.github.io/tainan-map/',
+          reopenCards:reopened?.route==='welcome:cards' && reopened.messages.length===1 &&
+            JSON.stringify(reopened.messages[0])===JSON.stringify(welcomeProbe?.messages?.[1]),
           feedback:vote?.route==='helper:feedback', compactWelcome:button&&welcomeProbe.messages[1].contents.contents.every(card=>card.footer?.contents?.length===3),
           directRoute:direct?.route||null, nativeSkipped:!original, chatSkipped:!chat,
           welcomeEntry:button&&callback?.route==='helper:home', reservedCount:require('../lib/oa604-routing').count,

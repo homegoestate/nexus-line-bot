@@ -24,22 +24,44 @@ function nodes(value, predicate) { const out=[];const walk=x=>{if(!x||typeof x!=
 const links = value => nodes(value, n => n.type === 'uri' && n.uri === URI);
 const firstCard = view => view.messages.find(m=>m.type==='flex').contents.contents[0];
 
-test('new follows show one direct discovery button on the first brand card; other OAs remain separate', async t => {
+test('new follows show both public tools side by side on the first brand card only', async t => {
   enable(t);
   for (const a of Object.values(accounts.SERVICE_ACCOUNTS)) {
     const reply = await send(a.key,{type:'follow'});
     assert.equal(reply.route,'welcome');assert.equal(reply.messages.length,2);
     assert.equal(links(reply).length,a.key==='604gpqef'?1:0);
+    const maps = nodes(reply, n => n.type === 'uri' && n.uri === 'https://homegoestate.github.io/tainan-map/');
+    assert.equal(maps.length, a.key==='604gpqef'?1:0);
     if(a.key==='604gpqef') {
       assert.ok(reply.messages[0].text.includes(expectedWelcomeParagraph));
-      assert.deepEqual(links(firstCard(reply))[0],expectedPanel.contents[2].action);
+      assert.deepEqual(firstCard(reply).footer.contents[1].contents.map(b=>b.action), [
+        {...expectedPanel.contents[2].action, label:'逛安心城'},
+        {type:'uri',label:'台南房產地圖',uri:'https://homegoestate.github.io/tainan-map/'},
+      ]);
       assert.equal(firstCard(reply).body.contents.some(item=>item.type==='box'),false);
       const labels = nodes(firstCard(reply), n => ['postback','uri'].includes(n.type) && n.label).map(n=>n.label);
       assert.ok(labels.includes('開啟地政小幫手'));
-      assert.ok(labels.includes('房產選擇先試試'));
+      assert.ok(labels.includes('逛安心城'));
+      assert.ok(labels.includes('台南房產地圖'));
       assert.ok(labels.includes('開啟服務導覽'));
     }
   }
+});
+
+test('only an explicit main-account private request reopens one carousel without a new greeting', async t => {
+  enable(t);
+  const request = {message:{type:'text',text:'歡迎圖卡'}};
+  const original = await send('604gpqef',{type:'follow'});
+  const reopened = await send('604gpqef',request);
+  assert.equal(reopened.route,'welcome:cards');
+  assert.deepEqual(reopened.messages,[original.messages[1]]);
+  for (const type of ['room','group','unknown'])
+    assert.equal(await send('604gpqef',{...request,source:{type}}),null);
+  for (const id of ['528scwxf','375umdzq']) assert.equal(await send(id,request),null);
+  assert.equal(await send('604gpqef',{...request,mode:'standby'}),null);
+  assert.equal(await send('604gpqef',{message:{type:'text',text:'我看到歡迎圖卡了'}}),null);
+  process.env.HG_SERVICE_WELCOME_ENABLED='false';
+  assert.equal(await send('604gpqef',request),null);
 });
 
 test('existing private home texts, current callbacks and old callbacks all expose one button without a new keyword', async t => {

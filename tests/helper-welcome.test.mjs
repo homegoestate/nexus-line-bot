@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { buildWelcomeReply, routeEvent } from '../lib/flow-router.mjs';
+import { expectedWelcomeActions } from './helpers/anxin-discovery.mjs';
 
 const require = createRequire(import.meta.url);
 const helperConfig = require('../lib/helper-604.json');
@@ -58,8 +59,10 @@ test('official welcome leads with a compact helper button and retains home actio
   assert.deepEqual(firstCard.footer.contents[0].contents[0].action, helper[0]);
   assert.ok(firstCard.footer.contents.length >= 2);
   assert.ok(firstCard.footer.contents.slice(1).every(row => row.layout === 'horizontal'));
+  const fallback = cards(reply).length === 2;
+  assert.deepEqual(firstCard.footer.contents.map(row => row.contents.length), fallback ? [1,2,3] : [1,2,2]);
+  if (fallback) assert.deepEqual(firstCard.footer.contents[2].contents.map(button => button.action.label), ['買房','賣房','房貸']);
   for (const row of firstCard.footer.contents.slice(1)) {
-    assert.ok(row.contents.length >= 1 && row.contents.length <= 2);
     for (const button of row.contents) assert.equal(button.flex, 1);
   }
   for (const card of cards(reply)) {
@@ -70,8 +73,8 @@ test('official welcome leads with a compact helper button and retains home actio
     type: 'message', source: { type: 'user' }, message: { type: 'text', text: '宏國服務體驗' },
   }, { account: '@604gpqef' });
   assert.deepEqual(
-    interactiveActions(flex).filter(action => action.data !== 'hghelp:v1:home'),
-    interactiveActions(original.messages[0]),
+    interactiveActions(flex),
+    expectedWelcomeActions(interactiveActions(original.messages[0])),
   );
   assert.ok(Buffer.byteLength(JSON.stringify(flex)) <= 50 * 1024);
   for (const card of cards(reply)) assert.ok(Buffer.byteLength(JSON.stringify(card)) <= 30 * 1024);
@@ -97,7 +100,8 @@ test('helper welcome entry is scoped to the official OA and hides when disabled'
     const disabled = buildWelcomeReply({ account: '@604gpqef' });
     assert.deepEqual(disabled.messages[0], enabledGreeting);
     assert.equal(postbacks(disabled.messages[1]).some(action => action.data === 'hghelp:v1:home'), false);
-    assert.match(JSON.stringify(disabled.messages[1]), /房產選擇先試試/);
+    assert.match(JSON.stringify(disabled.messages[1]), /逛安心城/);
+    assert.match(JSON.stringify(disabled.messages[1]), /台南房產地圖/);
   } finally {
     helperConfig.enabled = wasEnabled;
   }
@@ -115,13 +119,17 @@ test('official active rollout keeps three cards aligned without narrow long labe
     assert.deepEqual(rendered.map(card => card.body.contents.length), [2, 2, 2]);
     assert.deepEqual(rendered.map(card => card.footer.contents.length), [3, 3, 3]);
     assert.deepEqual(rendered[0].footer.contents.map(row => row.contents.length), [1, 2, 2]);
-    assert.deepEqual(rendered.slice(1).map(card => card.footer.contents.map(row => row.contents.length)), [[1, 1, 1], [1, 1, 1]]);
+    assert.deepEqual(rendered.slice(1).map(card => card.footer.contents.map(row => row.contents.length)), [[1, 1, 2], [1, 1, 1]]);
+    assert.deepEqual(rendered[1].footer.contents[2].contents.map(button => button.action), [
+      { type: 'postback', label: '房貸準備', data: 'hgpilot:v1:loan' },
+      { type: 'postback', label: '貸款收入證明', data: 'hgchat:v2:finance' },
+    ]);
     assert.deepEqual(interactiveActions(rendered[0]), [
       { type: 'postback', label: '開啟地政小幫手', data: 'hghelp:v1:home' },
-      { type: 'uri', label: '房產選擇先試試', uri: 'https://homegoestate.github.io/anxin-city/' },
+      { type: 'uri', label: '逛安心城', uri: 'https://homegoestate.github.io/anxin-city/' },
+      { type: 'uri', label: '台南房產地圖', uri: 'https://homegoestate.github.io/tainan-map/' },
       { type: 'postback', label: '開啟服務導覽', data: 'hgchat:v2:home' },
       { type: 'postback', label: '交易流程', data: 'hgchat:v2:process' },
-      { type: 'postback', label: '貸款收入證明', data: 'hgchat:v2:finance' },
     ]);
   } finally {
     keys.forEach((key, index) => {

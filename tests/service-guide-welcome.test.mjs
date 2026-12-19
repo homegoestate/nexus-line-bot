@@ -50,7 +50,9 @@ for (const account of Object.values(accounts.SERVICE_ACCOUNTS)) {
     assert.match(welcome.messages[0].text, /請先勿傳送身分證、帳戶或完整契約/);
     const cards = welcome.messages[1].contents.contents;
     assert.deepEqual(cards.map(card => card.body.contents[0].text), ['服務導覽', '買賣與房貸', '傳承、土地與交屋']);
-    assert.deepEqual(actions(cards.slice(1), 'postback').map(a => a.data), ['buy', 'sell', 'loan', 'inherit', 'land', 'owner'].map(route => PILOT_PREFIX + route));
+    const expected = ['buy', 'sell', 'loan', 'inherit', 'land', 'owner'].map(route => PILOT_PREFIX + route);
+    if (account.key === '604gpqef') expected.splice(3, 0, PREFIX + 'finance');
+    assert.deepEqual(actions(cards.slice(1), 'postback').map(a => a.data), expected);
     const entry = actions(cards[0], 'postback').find(a => a.label === '開啟服務導覽');
     assert.equal(entry.data, PREFIX + 'home');
     assert.equal((await click(account, entry.data)).route, 'native:home');

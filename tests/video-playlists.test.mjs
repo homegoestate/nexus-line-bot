@@ -10,7 +10,7 @@ import { buildWelcomeReply, routeEvent, TEXT_TRIGGERS, PILOT_PREFIX, OWNER_REGIS
 import { buildTransactionEntryCandidate, buildServiceEntryPreview, CANDIDATE_ENTRY_TEXTS } from '../lib/service-entry-candidate.mjs';
 import { VIDEO_PLAYLISTS, VIDEO_NATIVE_ALIASES, VIDEO_HUB_ACTION, videoQuickReplyActions, appendVideoQuickReplies, isVideoQuickReplyAction } from '../lib/video-playlists.mjs';
 import { stripVideoQuickReplies } from './helpers/video-quick-replies.mjs';
-import { stripAnxinDiscovery } from './helpers/anxin-discovery.mjs';
+import { stripAnxinDiscovery, expectedWelcomeActions } from './helpers/anxin-discovery.mjs';
 import { buildTransactionProcessImageMessage } from '../lib/transaction-process-image.mjs';
 
 function interactiveActions(value) {
@@ -35,8 +35,8 @@ function originalImageFreePayload(view, account) {
     // home action survives, then restore the raw home card for legacy hashes.
     const original = routeEvent({ ...base, message: { type: 'text', text: '宏國服務體驗' } }, { account });
     assert.deepEqual(
-      interactiveActions(copy.messages[1]).filter(action => action.data !== 'hghelp:v1:home'),
-      interactiveActions(original.messages[0]),
+      interactiveActions(copy.messages[1]),
+      expectedWelcomeActions(interactiveActions(original.messages[0])),
     );
     copy.messages[1] = stripAnxinDiscovery(original).messages[0];
   }
