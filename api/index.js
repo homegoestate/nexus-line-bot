@@ -80,7 +80,15 @@ app.get(['/api', '/'], selectAccount, async (req, res) => {
         const home = await probeHelper('地政小幫手');
         const first = config.items.find(q => q.enabled);
         const sample = first && await probeHelper('小幫手 ' + first.title);
+        const direct = await probeHelper('請問交屋要帶什麼？');
+        const original = await probeHelper('交屋');
+        const chat = await probeHelper('收到，我晚點再回覆。');
+        const callback = await getPilotReply({type:'postback',mode:'active',source:{type:'user'},
+          replyToken:'read-only-health-probe',postback:{data:'hghelp:v1:home'}},account.destination,{account:account.key});
+        const button = JSON.stringify(welcomeProbe?.messages?.[1]||{}).includes('"data":"hghelp:v1:home"');
         privateHelper.helper = { schema:1, enabled:config.enabled, revision:engine.hash(config),
+          directRoute:direct?.route||null, nativeSkipped:!original, chatSkipped:!chat,
+          welcomeEntry:button&&callback?.route==='helper:home', reservedCount:require('../lib/oa604-routing').count,
           ready:home?.route === 'helper:home', active:config.items.filter(q=>q.enabled).length,
           sampleRoute:sample?.route || null, keywords:engine.hash(engine.keywords) };
       } catch { privateHelper.helper = { ready:false }; }
@@ -407,9 +415,30 @@ async function resolveDictionaryKeyword(keyword) {
   }, DICTIONARY_CACHE_TTL_MS);
 }
 
+// Keep only delivery IDs in a bounded cache. LINE also enforces one use per
+// reply token across cold starts. Never suppress a new question with a new ID.
+const seenHelperEvents = new Map();
+function claimHelperEvent(event) {
+  const id=event.webhookEventId;
+  if(typeof id!=='string'||!id||id.length>128)return true;
+  const now=Date.now();
+  if((seenHelperEvents.get(id)||0)>now)return false;
+  for (const [key,until] of seenHelperEvents) {
+    if(until>now&&seenHelperEvents.size<2048)break;
+    seenHelperEvents.delete(key);
+  }
+  seenHelperEvents.set(id,now+20*60*1000);
+  return true;
+}
 async function handleEvent(event, destination) {
+  if (event?.source?.type==='user' && event.type==='message' && event.message?.type==='text' &&
+      typeof event.message.text==='string' && require('../lib/oa604-routing').nativeKeyword(event.message.text)) {
+    // Includes 估價 and 估價文件. Only 估價 + a search term belongs to the lookup handler.
+    return null;
+  }
   const pilotReply = await getPilotReply(event, destination);
   if (pilotReply) {
+    if(pilotReply.state?.flow==='helper'&&!claimHelperEvent(event))return null;
     // Reply only to the initiating chat; shared chats receive public guide only.
     // Never push, broadcast or write case records.
     const result = await client.replyMessage(event.replyToken, pilotReply.messages);

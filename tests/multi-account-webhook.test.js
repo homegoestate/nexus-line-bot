@@ -182,8 +182,37 @@ test('signed account-specific HTTP webhook isolation with every external request
     assert.equal(newReplies.length + legacyReplies.length, initial);
     assert.deepEqual(databaseRequests, []);
     const before = legacyReplies.length;
-    assert.equal((await request('/api', { destination: DEFAULT_DESTINATION, events: [{ ...event, message: { type: 'text', text: '估價' } }] })).status, 200);
-    assert.equal(legacyReplies.length, before + 1, 'default account retains legacy help handler');
+    for (const text of ['估價', '估價文件']) {
+      assert.equal((await request('/api', { destination: DEFAULT_DESTINATION, events: [{ ...event, message: { type: 'text', text } }] })).status, 200);
+    }
+    assert.equal(legacyReplies.length, before, 'private OA keywords take precedence over the legacy help and lookup handlers');
+    assert.deepEqual(databaseRequests, []);
+    assert.equal((await request('/api', { destination: DEFAULT_DESTINATION, events: [{ ...event, source:{type:'group'}, message: { type: 'text', text: '估價' } }] })).status, 200);
+    assert.equal(legacyReplies.length, before + 1, 'group retains the legacy estimate help handler');
+  });
+
+  await t.test('private direct replies are single and native keywords never fall through to a second response', async () => {
+    const before = legacyReplies.length;
+    const make = (id, text) => ({ ...event, message: {type:'text', text}, webhookEventId:id, replyToken:'local-' + id });
+    const signed = events => request('/api', {destination:DEFAULT_DESTINATION, events});
+    const q = make('faq-test-1','交屋要帶什麼？');
+    const on = require('../lib/helper-604.json').enabled;
+    const quiet = ['買房','對保要帶什麼','交屋','估價文件','【需求諮詢】交屋要帶什麼？','收到，謝謝','請問明天交屋幾點？'];
+    assert.equal((await signed(quiet.map((s,i)=>make('quiet-'+i,s)))).status, 200);
+    assert.equal(legacyReplies.length,before);
+    if (!on) return;
+    assert.equal((await signed([q,{...q,deliveryContext:{isRedelivery:true}}])).status,200);
+    assert.equal((await signed([q])).status,200);
+    assert.equal(legacyReplies.length,before+1);
+    assert.equal(legacyReplies.at(-1).messages.length,1);
+    assert.equal(legacyReplies.at(-1).messages[0].type,'flex');
+    assert.equal((await signed([make('faq-test-2',q.message.text)])).status,200);
+    assert.equal(legacyReplies.length,before+2);
+    const callback = {...event, type:'postback', webhookEventId:'faq-test-3',postback:{data:'hghelp:v1:home'}};
+    assert.equal((await signed([callback,callback])).status,200);
+    assert.equal(legacyReplies.length,before+3);
+    assert.match(legacyReplies.at(-1).messages[0].altText,/今天想問什麼/);
+    assert.deepEqual(databaseRequests,[]);
   });
 
   await t.test('each welcome requires its own independent trusted policy approval', async () => {

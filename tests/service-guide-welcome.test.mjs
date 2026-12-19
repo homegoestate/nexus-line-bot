@@ -176,7 +176,7 @@ test('service card gating remains account-specific and does not alter stored rol
       delete process.env[flag];
       const welcome = buildWelcomeReply(options);
       assert.equal(welcome.messages[1].contents.contents.length, 2);
-      assert.deepEqual(actions(welcome.messages[1], 'postback').map(a => a.data), ['buy', 'sell', 'loan', 'inherit', 'land', 'owner'].map(route => PILOT_PREFIX + route));
+      assert.deepEqual(actions(welcome.messages[1], 'postback').map(a => a.data).filter(data => data !== 'hghelp:v1:home'), ['buy', 'sell', 'loan', 'inherit', 'land', 'owner'].map(route => PILOT_PREFIX + route));
       process.env[flag] = 'true';
     }
     assert.equal(buildWelcomeReply(options).messages[1].contents.contents.length, 3);

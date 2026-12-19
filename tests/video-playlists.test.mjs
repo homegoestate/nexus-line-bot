@@ -15,6 +15,16 @@ import { buildTransactionProcessImageMessage } from '../lib/transaction-process-
 
 function originalImageFreePayload(view, account) {
   const copy = stripAnxinDiscovery(view);
+  if (copy.route === 'welcome' && account === '@604gpqef' && requireHelper.enabled) {
+    const nodes = copy.messages[1].contents.contents[0].body.contents;
+    const added = nodes.findIndex(node => node.contents?.some?.(c => c.action?.data === 'hghelp:v1:home'));
+    assert.notEqual(added, -1);
+    assert.deepEqual(nodes[added].contents.map(n => n.text ?? n.action), [
+      '地政小幫手', '選主題或直接打字問「交屋要帶什麼？」',
+      {type:'postback',label:'開啟地政小幫手',data:'hghelp:v1:home'}
+    ]);
+    nodes.splice(added, 1);
+  }
   // Restore only the explicitly approved private overview spacing and repeated
   // common notice. Historical hashes still check all stage text and actions.
   for (const message of copy.messages) {
@@ -49,6 +59,7 @@ function originalImageFreePayload(view, account) {
   return copy;
 }
 
+const requireHelper = JSON.parse(fs.readFileSync(new URL('../lib/helper-604.json', import.meta.url)));
 const expected = {
   loan: ['房貸主題影片', 'PLUuw-6j7Az84n9XshPwadjGTzPxFEovlJ'],
   safety: ['交易安全影片', 'PLUuw-6j7Az84D2zp0INmi9ymLvFQ6v08V'],

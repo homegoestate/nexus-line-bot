@@ -83,7 +83,9 @@ test('brand discovery remains available on the historical home when native guide
   for(const view of [buildWelcomeReply(),routeEvent({...event,message:{type:'text',text:'宏國服務體驗'}})]) {
     assert.equal(links(view).length,1);
     assert.equal(view.messages.find(m=>m.type==='flex').contents.contents.length,2);
-    assert.deepEqual(nodes(view,n=>n.type==='postback').map(n=>n.data),['buy','sell','loan','inherit','land','owner'].map(r=>PILOT_PREFIX+r));
+    const postbacks = nodes(view,n=>n.type==='postback').map(n=>n.data);
+    assert.equal(postbacks.filter(data=>data==='hghelp:v1:home').length,view.route==='welcome'?1:0);
+    assert.deepEqual(postbacks.filter(data=>data!=='hghelp:v1:home'),['buy','sell','loan','inherit','land','owner'].map(r=>PILOT_PREFIX+r));
   }
 });
 
