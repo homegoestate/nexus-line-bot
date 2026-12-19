@@ -78,7 +78,7 @@ app.get(['/api', '/'], selectAccount, async (req, res) => {
     const ready = probe?.route === 'home';
     const configReady = isAccountConfigReady(account.key);
     const privateHelper = {};
-    if (account.key === '604gpqef') {
+    if (isAccountEnabled(account.key)) {
       try {
         const config = require('../lib/helper-604.json');
         const engine = require('../lib/helper-engine');
@@ -98,14 +98,14 @@ app.get(['/api', '/'], selectAccount, async (req, res) => {
         const voteAction=direct?.messages?.[0]?.contents?.body?.contents?.at(-1)?.contents?.[0]?.action;
         const vote=voteAction&&await getPilotReply({type:'postback',mode:'active',source:{type:'user'},
           replyToken:'read-only-health-probe',postback:{data:voteAction.data}},account.destination,{account:account.key});
-        privateHelper.helper = { schema:1, enabled:config.enabled, revision:engine.hash(config),
+        privateHelper.helper = { schema:2, enabled:config.enabled, revision:engine.hash(config),
           welcomeTools:tools?.length===2 && tools[0].action?.uri==='https://homegoestate.github.io/anxin-city/' &&
             tools[1].action?.uri==='https://homegoestate.github.io/tainan-map/',
           reopenCards:reopened?.route==='welcome:cards' && reopened.messages.length===1 &&
             JSON.stringify(reopened.messages[0])===JSON.stringify(welcomeProbe?.messages?.[1]),
           feedback:vote?.route==='helper:feedback', compactWelcome:button&&welcomeProbe.messages[1].contents.contents.every(card=>card.footer?.contents?.length===3),
           directRoute:direct?.route||null, nativeSkipped:!original, chatSkipped:!chat,
-          welcomeEntry:button&&callback?.route==='helper:home', reservedCount:require('../lib/oa604-routing').count,
+          welcomeEntry:button&&callback?.route==='helper:home', reservedCount:require('../lib/oa604-routing').countFor(account.key),
           ready:home?.route === 'helper:home', active:config.items.filter(q=>q.enabled).length,
           sampleRoute:sample?.route || null, keywords:engine.hash(engine.keywords) };
       } catch { privateHelper.helper = { ready:false }; }
@@ -212,7 +212,11 @@ registerWebhook('/', 'Webhook root');
 
 async function handleServiceEvent(event, destination, account) {
   const pilotReply = await getPilotReply(event, destination, { account: account.key });
-  if (!pilotReply) return null;
+  if (!pilotReply) {
+    if (event?.source?.type==='user') await require('../lib/faq-insights').track(event,destination,null);
+    return null;
+  }
+  if (!await preparePrivateReply(event,destination,pilotReply)) return null;
   if (!serviceClients.has(account.key)) {
     serviceClients.set(account.key, createStatelessLineClient({
       channelId: account.channelId,
@@ -220,6 +224,7 @@ async function handleServiceEvent(event, destination, account) {
     }));
   }
   const result = await serviceClients.get(account.key).replyMessage(event.replyToken, pilotReply.messages);
+  await trackUnanswered(event,destination,pilotReply);
   console.info(JSON.stringify({ type: 'service_pilot_render', version: PILOT_VERSION, account: account.account,
     sourceType: event.source.type, flow: pilotReply.state?.flow || 'unavailable', step: pilotReply.state?.step || 'unavailable' }));
   return result;
@@ -435,9 +440,10 @@ async function resolveDictionaryKeyword(keyword) {
 // Keep only delivery IDs in a bounded cache. LINE also enforces one use per
 // reply token across cold starts. Never suppress a new question with a new ID.
 const seenHelperEvents = new Map();
-function claimHelperEvent(event) {
-  const id=event.webhookEventId;
-  if(typeof id!=='string'||!id||id.length>128)return true;
+function claimHelperEvent(event,destination) {
+  const delivery=event.webhookEventId;
+  if(typeof delivery!=='string'||!delivery||delivery.length>128)return true;
+  const id=destination+':'+delivery;
   const now=Date.now();
   if((seenHelperEvents.get(id)||0)>now)return false;
   for (const [key,until] of seenHelperEvents) {
@@ -447,6 +453,19 @@ function claimHelperEvent(event) {
   seenHelperEvents.set(id,now+20*60*1000);
   return true;
 }
+async function preparePrivateReply(event,destination,reply) {
+  if(reply.state?.flow!=='helper'&&reply.route!=='welcome:cards')return true;
+  if(!claimHelperEvent(event,destination))return false;
+  if(reply.route==='helper:feedback'){
+    const saved=await require('../lib/faq-insights').track(event,destination,reply);
+    if(saved!==true)reply.messages=[require('../lib/helper-engine').feedbackAck(saved===false)];
+  }
+  return true;
+}
+async function trackUnanswered(event,destination,reply){
+  if(reply.route==='helper:clarify'||reply.route==='helper:unknown')
+    await require('../lib/faq-insights').track(event,destination,reply);
+}
 async function handleEvent(event, destination) {
   if (event?.source?.type==='user' && event.type==='message' && event.message?.type==='text' &&
       typeof event.message.text==='string' && require('../lib/oa604-routing').nativeKeyword(event.message.text)) {
@@ -455,16 +474,11 @@ async function handleEvent(event, destination) {
   }
   const pilotReply = await getPilotReply(event, destination);
   if (pilotReply) {
-    if(pilotReply.state?.flow==='helper'&&!claimHelperEvent(event))return null;
-    if(pilotReply.route==='helper:feedback'){
-      const saved=await require('../lib/faq-insights').track(event,destination,pilotReply);
-      if(saved!==true)pilotReply.messages=[require('../lib/helper-engine').feedbackAck(saved===false)];
-    }
+    if(!await preparePrivateReply(event,destination,pilotReply))return null;
     // Reply only to the initiating chat; shared chats receive public guide only.
     // Never push, broadcast or write case records.
     const result = await client.replyMessage(event.replyToken, pilotReply.messages);
-    if(pilotReply.route==='helper:clarify'||pilotReply.route==='helper:unknown')
-      await require('../lib/faq-insights').track(event,destination,pilotReply);
+    await trackUnanswered(event,destination,pilotReply);
     // Fixed UI categories only. Event counts are NOT distinct people, leads or revenue.
     console.info(JSON.stringify({ type: 'service_pilot_render', version: PILOT_VERSION,
       account: '@604gpqef', sourceType: event.source.type,

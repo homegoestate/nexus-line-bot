@@ -50,7 +50,18 @@ test('miss vs clarification; no raw input, personal chats, unrelated accounts or
   assert.equal(metric(q,dest,null,{...c,enabled:false}),null);
   assert.equal(metric(q,'wrong',null),null);
   for(const type of ['group','room'])assert.equal(metric({...q,source:{type}},dest,null),null);
-  for(const key of ['528scwxf','375umdzq'])assert.equal(metric(q,require('../lib/service-accounts').SERVICE_ACCOUNTS[key].destination,null),null);
+  for(const key of ['528scwxf','375umdzq']){
+    const a=require('../lib/service-accounts').SERVICE_ACCOUNTS[key];
+    const old=process.env[a.enabledEnv];
+    try {
+      process.env[a.enabledEnv]='false';assert.equal(metric(q,a.destination,null),null);
+      process.env[a.enabledEnv]='true';
+      const own=metric(q,a.destination,null);
+      assert.equal(own.account,a.account);
+      assert.notEqual(own.receipt,m.receipt);
+      assert.equal(own.question,m.question);
+    }finally{if(old===undefined)delete process.env[a.enabledEnv];else process.env[a.enabledEnv]=old;}
+  }
   assert.equal(metric({...q,mode:'standby'},dest,null),null);
 });
 test('a normalized question added to the editor can answer the original request',()=>{

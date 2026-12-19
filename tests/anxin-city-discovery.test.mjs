@@ -24,16 +24,17 @@ function nodes(value, predicate) { const out=[];const walk=x=>{if(!x||typeof x!=
 const links = value => nodes(value, n => n.type === 'uri' && n.uri === URI);
 const firstCard = view => view.messages.find(m=>m.type==='flex').contents.contents[0];
 
-test('new follows show both public tools side by side on the first brand card only', async t => {
+test('new follows show both public tools side by side on every account', async t => {
   enable(t);
   for (const a of Object.values(accounts.SERVICE_ACCOUNTS)) {
     const reply = await send(a.key,{type:'follow'});
     assert.equal(reply.route,'welcome');assert.equal(reply.messages.length,2);
-    assert.equal(links(reply).length,a.key==='604gpqef'?1:0);
+    assert.equal(links(reply).length,1);
     const maps = nodes(reply, n => n.type === 'uri' && n.uri === 'https://homegoestate.github.io/tainan-map/');
-    assert.equal(maps.length, a.key==='604gpqef'?1:0);
-    if(a.key==='604gpqef') {
-      assert.ok(reply.messages[0].text.includes(expectedWelcomeParagraph));
+    assert.equal(maps.length,1);
+    {
+      if(a.legacy)assert.ok(reply.messages[0].text.includes(expectedWelcomeParagraph));
+      else assert.match(reply.messages[0].text,/地政小幫手.*安心城.*台南房產地圖/);
       assert.deepEqual(firstCard(reply).footer.contents[1].contents.map(b=>b.action), [
         {...expectedPanel.contents[2].action, label:'逛安心城'},
         {type:'uri',label:'台南房產地圖',uri:'https://homegoestate.github.io/tainan-map/'},
@@ -48,7 +49,7 @@ test('new follows show both public tools side by side on the first brand card on
   }
 });
 
-test('only an explicit main-account private request reopens one carousel without a new greeting', async t => {
+test('only an explicit private request reopens one carousel without a new greeting', async t => {
   enable(t);
   const request = {message:{type:'text',text:'歡迎圖卡'}};
   const original = await send('604gpqef',{type:'follow'});
@@ -57,7 +58,10 @@ test('only an explicit main-account private request reopens one carousel without
   assert.deepEqual(reopened.messages,[original.messages[1]]);
   for (const type of ['room','group','unknown'])
     assert.equal(await send('604gpqef',{...request,source:{type}}),null);
-  for (const id of ['528scwxf','375umdzq']) assert.equal(await send(id,request),null);
+  for (const id of ['528scwxf','375umdzq']) {
+    assert.deepEqual(await send(id,request),reopened);
+    for(const type of ['group','room'])assert.equal(await send(id,{...request,source:{type}}),null);
+  }
   assert.equal(await send('604gpqef',{...request,mode:'standby'}),null);
   assert.equal(await send('604gpqef',{message:{type:'text',text:'我看到歡迎圖卡了'}}),null);
   process.env.HG_SERVICE_WELCOME_ENABLED='false';

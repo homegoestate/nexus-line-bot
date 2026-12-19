@@ -55,7 +55,8 @@ test('private account and switch rules also apply to direct questions',async()=>
   const e=event('交屋要帶什麼？');
   for(const key of ['528scwxf','375umdzq']){
     const a=SERVICE_ACCOUNTS[key];process.env[a.enabledEnv]='true';
-    assert.equal(await getPilotReply(e,a.destination,{account:key}),null);
+    assert.equal((await getPilotReply(e,a.destination,{account:key}))?.route,cfg.enabled?'helper:answer':undefined);
+    for (const type of ['group','room'])assert.equal(await getPilotReply({...e,source:{type}},a.destination,{account:key}),null);
   }
   for(const type of ['group','room'])assert.equal(await getPilotReply({...e,source:{type}},PILOT_DESTINATION),null);
   assert.equal(await getPilotReply(e,'wrong-destination'),null);

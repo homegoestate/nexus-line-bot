@@ -18,6 +18,9 @@ test('all three independent welcome texts match the editable JSON exactly', () =
   assert.match(buildWelcomeText(ids[1]), /上班時間撥打 06-258-2589/);
   assert.match(buildWelcomeText(ids[2]), /建案服務中心/);
   assert.match(buildWelcomeText(ids[2]), /已登錄者請勿重複送出/);
+  assert.match(buildWelcomeText(ids[1]),/我想諮詢/);
+  assert.match(buildWelcomeText(ids[2]),/第 3 張.*新屋主如何登錄/);
+  assert.doesNotMatch(buildWelcomeText(ids[2]),/我是楊翊晟/);
 });
 
 test('public copy has usable navigation and no unsupported placeholders or promises', () => {

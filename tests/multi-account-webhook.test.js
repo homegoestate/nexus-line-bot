@@ -257,6 +257,46 @@ test('signed account-specific HTTP webhook isolation with every external request
     assert.doesNotMatch(JSON.stringify([...rows.values()]),/offline-user|miss-1|private|no-1/);
   });
 
+  await t.test('signed private questions, votes, scoped redelivery and native triggers on both service OAs',async t=>{
+    if(!require('../lib/helper-604.json').enabled)return;
+    const before=newReplies.length;
+    const stored=[];
+    const stats=require('../lib/faq-insights');
+    t.mock.method(stats,'track',async(e,d,reply)=>{
+      const data=stats.metric(e,d,reply);
+      if(!data)return null;
+      if(stored.some(row=>row.receipt===data.receipt))return false;
+      stored.push(data);return true;
+    });
+    const ask=(account,id,text,type='user')=>post(account,{webhookEventId:id,source:{type},message:{type:'text',text}});
+    const tap=(account,id,data)=>post(account,{type:'postback',webhookEventId:id,postback:{data}});
+    const cards=[];
+    for (const account of accounts) {
+      const n=newReplies.length;
+      for(const text of ['交屋','預約稅務諮詢','主題影片','收到，謝謝'])await ask(account,'silent',text);
+      for(const type of ['room','group'])await ask(account,'g','請問交屋要帶什麼？',type);
+      assert.equal(newReplies.length,n);
+      for(let i=0;i<2;i++)await ask(account,'shared-delivery-id','請問交屋要帶什麼？');
+      assert.equal(newReplies.length,n+1);
+      assert.equal(newReplies.at(-1).account,account.key);
+      const msg=newReplies.at(-1).messages[0];
+      assert.match(JSON.stringify(msg),/這個回答有幫助嗎/);
+      cards.push(msg.contents.body.contents.at(-1).contents.map(x=>x.action.data));
+      await ask(account,'shared-miss','請問共有土地如何分割？');
+      assert.equal(newReplies.length,n+1);
+    }
+    assert.notDeepEqual(cards[0],cards[1]);
+    for(const [i,account] of accounts.entries()){
+      const n=newReplies.length;
+      await tap(account,'foreign',cards[1-i][0]);assert.equal(newReplies.length,n);
+      await tap(account,'same-vote',cards[i][i]);assert.equal(newReplies.length,n+1);
+      await tap(account,'change-vote',cards[i][1-i]);
+      assert.match(newReplies.at(-1).messages[0].text,/這張卡片已收到/);
+    }
+    assert.equal(newReplies.length,before+6);
+    assert.deepEqual(stored.map(x=>[x.account,x.kind]),[['@528scwxf','miss'],['@375umdzq','miss'],['@528scwxf','yes'],['@375umdzq','no']]);
+  });
+
   await t.test('each welcome requires its own independent trusted policy approval', async () => {
     const { buildWelcomeReply } = await import('../lib/flow-router.mjs');
     for (const selected of accounts) {

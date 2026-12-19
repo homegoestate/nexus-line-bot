@@ -29,11 +29,15 @@ test('leading whitespace before the marker is tolerated', () => {
   assert.equal(routeNewOwnerRegistration(build('  \n' + SUMMARY), '375umdzq').route, 'new-owner-registration:ack');
 });
 
-test('ordinary messages, loan health summaries and photos stay silent', async t => {
+test('private registration questions open guidance, while ordinary chats and loan summaries stay silent', async t => {
   enable(t);
   const account = getServiceAccount('375umdzq');
   for (const text of ['您好', '貸款健檢｜上宇建設｜上宇Link｜A棟A7戶｜黃敬介', '請問新屋主登錄要怎麼做', '新屋主登錄', '我已完成【新屋主登錄】']) {
-    assert.equal(await getPilotReply(build(text), account.destination, { account: '375umdzq' }), null, text);
+    const reply=await getPilotReply(build(text), account.destination, { account: '375umdzq' });
+    if (require('../lib/helper-604.json').enabled && ['請問新屋主登錄要怎麼做', '新屋主登錄'].includes(text)){
+      assert.equal(reply.route, 'helper:owner');
+      assert.match(JSON.stringify(reply.messages), /hgpilot:v1:owner/);
+    } else assert.equal(reply, null, text);
   }
   assert.equal(routeNewOwnerRegistration({ ...build(''), message: { type: 'image', id: '1' } }, '375umdzq'), null);
 });

@@ -81,21 +81,19 @@ test('official welcome leads with a compact helper button and retains home actio
   assert.equal(postbacks(original.messages[0]).some(action => action.data === 'hghelp:v1:home'), false);
 });
 
-test('helper welcome entry is scoped to the official OA and hides when disabled', () => {
+test('all three accounts use the same cards with distinct greetings and respect disablement', () => {
   const enabled = buildWelcomeReply({ account: '@604gpqef' });
   const enabledGreeting = enabled.messages[0];
   for (const account of ['@528scwxf', '@375umdzq']) {
     const other = buildWelcomeReply({ account });
-    assert.equal(postbacks(other.messages[1]).some(action => action.data === 'hghelp:v1:home'), false, account);
-    assert.deepEqual(
-      interactiveActions(other.messages[1]),
-      interactiveActions(routeEvent({ type: 'message', message: { type: 'text', text: '宏國服務體驗' } }, { account }).messages[0]),
-      account,
-    );
+    assert.notEqual(other.messages[0].text, enabledGreeting.text);
+    assert.deepEqual(other.messages[1], enabled.messages[1], account);
   }
 
   const wasEnabled = helperConfig.enabled;
   helperConfig.enabled = false;
+    for(const account of ['@528scwxf','@375umdzq'])
+      assert.doesNotMatch(JSON.stringify(buildWelcomeReply({account}).messages[1]), /hghelp:v1:home/);
   try {
     const disabled = buildWelcomeReply({ account: '@604gpqef' });
     assert.deepEqual(disabled.messages[0], enabledGreeting);

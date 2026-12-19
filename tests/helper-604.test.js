@@ -9,11 +9,12 @@ const event=(s,source='user')=>({source:{type:source},mode:'active',replyToken:'
   ...(s.startsWith('hghelp:')?{type:'postback',postback:{data:s}}:{type:'message',message:{type:'text',text:s}})});
 const ask=s=>route(event('小幫手 '+s),cfg);
 const actions=x=>!x||typeof x!=='object'?[]:[...(x.action?[x.action]:[]),...Object.values(x).flatMap(actions)];
-test('private helper is opt-in for a single account, bare keywords unchanged',async()=>{
+test('private helper is opt-in per service account, bare keywords unchanged',async()=>{
   for(const key of ['528scwxf','375umdzq']){
     process.env[SERVICE_ACCOUNTS[key].enabledEnv]='true';
     for(const s of ['小幫手','地政小幫手','小幫手 交屋','hghelp:v1:home'])
-      assert.equal(await getPilotReply(event(s),SERVICE_ACCOUNTS[key].destination,{account:key}),null);
+      assert.equal((await getPilotReply(event(s),SERVICE_ACCOUNTS[key].destination,{account:key}))?.route,
+        cfg.enabled?(s==='小幫手 交屋'?'helper:topics':'helper:home'):undefined);
   }
   for(const source of ['room','group'])for(const s of ['小幫手','hghelp:v1:home'])
     assert.equal(await getPilotReply(event(s,source),PILOT_DESTINATION),null);
@@ -85,8 +86,8 @@ test('signed webhook sends a single helper reply only after validation, status p
   const url='http://127.0.0.1:'+server.address().port+'/api';
   for(const id of Object.keys(SERVICE_ACCOUNTS)){
     const h=await (await fetch(url+'?pilot=version&account='+id)).json();
-    if(id!=='604gpqef')assert.equal(h.helper,undefined);
-    else {assert.equal(h.helper.revision,hash(cfg));assert.equal(h.helper.ready,cfg.enabled);}
+    assert.equal(h.helper.schema,2);
+    assert.equal(h.helper.revision,hash(cfg));assert.equal(h.helper.ready,cfg.enabled);
   }
   const body=JSON.stringify({destination:PILOT_DESTINATION,events:[event('地政小幫手')]});
   const post=secret=>fetch(url,{method:'POST',body,headers:{'content-type':'application/json','x-line-signature':createHmac('sha256',secret).update(body).digest('base64')}});
