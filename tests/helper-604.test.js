@@ -33,7 +33,13 @@ test('menu paging reaches each enabled item, every CTA has a bounded target',()=
     visited.add(s);
     const reply=route(event(s),cfg);
     assert.ok(reply,s);assert.equal(reply.messages.length,1);
-    const m=reply.messages[0];assert.equal(m.type,'flex');
+    const m=reply.messages[0];
+    if(s.startsWith('hghelp:v1:v:')){
+      assert.equal(m.type,'text');assert.equal(reply.route,'helper:feedback');
+      assert.ok(m.quickReply.items.some(item=>item.action.data==='hghelp:v1:ask'));
+      continue;
+    }
+    assert.equal(m.type,'flex');
     assert.ok(Buffer.byteLength(JSON.stringify(m.contents))<=30000);
     assert.ok(m.altText.length<=400);
     for(const a of actions(m)){

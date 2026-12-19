@@ -13,17 +13,32 @@ import { stripVideoQuickReplies } from './helpers/video-quick-replies.mjs';
 import { stripAnxinDiscovery } from './helpers/anxin-discovery.mjs';
 import { buildTransactionProcessImageMessage } from '../lib/transaction-process-image.mjs';
 
+function interactiveActions(value) {
+  const result = [];
+  const visit = node => {
+    if (!node || typeof node !== 'object') return;
+    if (['postback', 'uri', 'message'].includes(node.type) && node.label) {
+      const action = { type: node.type, label: node.label };
+      for (const key of ['data', 'uri', 'text', 'displayText']) if (node[key] !== undefined) action[key] = node[key];
+      result.push(action);
+    }
+    Object.values(node).forEach(visit);
+  };
+  visit(value);
+  return result;
+}
+
 function originalImageFreePayload(view, account) {
   const copy = stripAnxinDiscovery(view);
-  if (copy.route === 'welcome' && account === '@604gpqef' && requireHelper.enabled) {
-    const nodes = copy.messages[1].contents.contents[0].body.contents;
-    const added = nodes.findIndex(node => node.contents?.some?.(c => c.action?.data === 'hghelp:v1:home'));
-    assert.notEqual(added, -1);
-    assert.deepEqual(nodes[added].contents.map(n => n.text ?? n.action), [
-      '地政小幫手', '選主題或直接打字問「交屋要帶什麼？」',
-      {type:'postback',label:'開啟地政小幫手',data:'hghelp:v1:home'}
-    ]);
-    nodes.splice(added, 1);
+  if (copy.route === 'welcome' && account === '@604gpqef') {
+    // The welcome card is intentionally reflowed. Verify that every original
+    // home action survives, then restore the raw home card for legacy hashes.
+    const original = routeEvent({ ...base, message: { type: 'text', text: '宏國服務體驗' } }, { account });
+    assert.deepEqual(
+      interactiveActions(copy.messages[1]).filter(action => action.data !== 'hghelp:v1:home'),
+      interactiveActions(original.messages[0]),
+    );
+    copy.messages[1] = stripAnxinDiscovery(original).messages[0];
   }
   // Restore only the explicitly approved private overview spacing and repeated
   // common notice. Historical hashes still check all stage text and actions.
@@ -59,7 +74,6 @@ function originalImageFreePayload(view, account) {
   return copy;
 }
 
-const requireHelper = JSON.parse(fs.readFileSync(new URL('../lib/helper-604.json', import.meta.url)));
 const expected = {
   loan: ['房貸主題影片', 'PLUuw-6j7Az84n9XshPwadjGTzPxFEovlJ'],
   safety: ['交易安全影片', 'PLUuw-6j7Az84D2zp0INmi9ymLvFQ6v08V'],

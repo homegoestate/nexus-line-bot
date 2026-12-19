@@ -32,8 +32,12 @@ test('new follows show one direct discovery button on the first brand card; othe
     assert.equal(links(reply).length,a.key==='604gpqef'?1:0);
     if(a.key==='604gpqef') {
       assert.ok(reply.messages[0].text.includes(expectedWelcomeParagraph));
-      assert.deepEqual(firstCard(reply).body.contents.at(-1),expectedPanel);
-      assert.deepEqual(firstCard(reply).footer.contents.map(b=>b.action.label),['開啟服務導覽','交易流程','貸款收入證明']);
+      assert.deepEqual(links(firstCard(reply))[0],expectedPanel.contents[2].action);
+      assert.equal(firstCard(reply).body.contents.some(item=>item.type==='box'),false);
+      const labels = nodes(firstCard(reply), n => ['postback','uri'].includes(n.type) && n.label).map(n=>n.label);
+      assert.ok(labels.includes('開啟地政小幫手'));
+      assert.ok(labels.includes('房產選擇先試試'));
+      assert.ok(labels.includes('開啟服務導覽'));
     }
   }
 });

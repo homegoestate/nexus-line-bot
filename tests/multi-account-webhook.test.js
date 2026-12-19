@@ -215,6 +215,48 @@ test('signed account-specific HTTP webhook isolation with every external request
     assert.deepEqual(databaseRequests,[]);
   });
 
+  await t.test('signed webhook posts only approved private statistics and leaves missed questions silent', async t=>{
+    const rows=new Map();
+    const oldURL=process.env.SUPABASE_URL;
+    process.env.SUPABASE_URL='https://jteigfphgrspvrmkjaiz.supabase.co';
+    t.after(()=>{process.env.SUPABASE_URL=oldURL;});
+    const old=process.env.HG_FAQ604_WRITE;
+    process.env.HG_FAQ604_WRITE='local-disabled-outside-test';
+    t.after(()=>{if(old===undefined)delete process.env.HG_FAQ604_WRITE;else process.env.HG_FAQ604_WRITE=old;});
+    const cfg=require('../lib/helper-604.json');
+    if (!cfg.enabled || require('../lib/helper-engine').hash(cfg)!=='1c9811a86fa1822e')return;
+    let failure=false;
+    t.mock.method(globalThis,'fetch',async(url,options)=>{
+      assert.equal(url.pathname,'/rest/v1/rpc/hg_faq604_record_v1');
+      const {data}=JSON.parse(options.body);
+      if(failure)return new Response('error',{status:503});
+      const old=rows.has(data.receipt);
+      if(!old)rows.set(data.receipt,data);
+      return new Response(JSON.stringify(!old));
+    });
+    const signed=events=>request('/api',{destination:DEFAULT_DESTINATION,events});
+    const make=(id,text)=>({...event,webhookEventId:id,message:{type:'text',text}});
+    const base=legacyReplies.length;
+    const miss=make('miss-1','請問共有土地如何分割？');
+    await signed([miss,miss,{...miss,source:{type:'group'},webhookEventId:'shared'},make('private','王先生土地分割進度？')]);
+    assert.equal(legacyReplies.length,base);
+    assert.equal(rows.size,1);
+    await signed([make('clarify-1','我想買房和賣房')]);
+    assert.equal(rows.size,2);
+    await signed([make('answer-1','交屋要帶什麼？')]);
+    const block=legacyReplies.at(-1).messages[0].contents.body.contents.at(-1);
+    const tap=(id,index)=>({...event,webhookEventId:id,type:'postback',postback:{data:block.contents[index].action.data}});
+    await signed([tap('no-1',1)]);
+    assert.match(legacyReplies.at(-1).messages[0].text,/請同仁協助/);
+    await signed([tap('yes-1',0)]);
+    assert.match(legacyReplies.at(-1).messages[0].text,/這張卡片已收到/);
+    assert.deepEqual([...rows.values()].map(x=>x.kind),['miss','clarify','no']);
+    failure=true;
+    await signed([tap('fail-1',0)]);
+    assert.match(legacyReplies.at(-1).messages[0].text,/未能儲存/);
+    assert.doesNotMatch(JSON.stringify([...rows.values()]),/offline-user|miss-1|private|no-1/);
+  });
+
   await t.test('each welcome requires its own independent trusted policy approval', async () => {
     const { buildWelcomeReply } = await import('../lib/flow-router.mjs');
     for (const selected of accounts) {

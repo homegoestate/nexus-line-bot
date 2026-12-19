@@ -30,6 +30,16 @@ function actions(value, type) {
   walk(value, node => { if (node.type === type && node.label) result.push(node); });
   return result;
 }
+function actionList(value) {
+  const result = [];
+  walk(value, node => {
+    if (!['postback', 'uri', 'message'].includes(node.type) || !node.label) return;
+    const action = { type: node.type, label: node.label };
+    for (const key of ['data', 'uri', 'text', 'displayText']) if (node[key] !== undefined) action[key] = node[key];
+    result.push(action);
+  });
+  return result;
+}
 function visibleText(value) {
   const result = [];
   walk(value, node => { if (node.type === 'text') result.push(node.text); });
@@ -443,21 +453,23 @@ test('welcome contains one brief text and the original six-service Flex without 
     assert.match(greeting.text, /確認/);
     assert.match(greeting.text, /請先勿傳送身分證、帳戶或完整契約/);
     assert.doesNotMatch(greeting.text, /\{Nickname\}|已受理|已收到|已指派|保證|立即回覆|\d+\s*(?:分鐘|小時|天)內回覆|優惠|免費|案件進度|完全看不到|優先處理|VIP/);
-    // The official welcome adds one opt-in helper panel inside the existing first card.
-    // Remove only that additive panel before comparing the unchanged service menu.
-    const originalMenu = structuredClone(menu);
+    // The official welcome compacts only presentation. Compare every original
+    // action against the raw home menu, then account for its one additive helper.
     if (account === '@604gpqef') {
-      const firstCard = originalMenu.contents.contents[0];
-      const helperPanel = firstCard.body.contents.findIndex(item => item?.contents?.some?.(child => child?.text === '地政小幫手'));
-      assert.notEqual(helperPanel, -1);
-      firstCard.body.contents.splice(helperPanel, 1);
+      const originalMenu = liveRouteEvent(textEvent('宏國服務體驗'), options).messages[0];
+      const rawWelcomeMenu = liveBuildWelcomeReply(options).messages[1];
+      assert.deepEqual(
+        actionList(rawWelcomeMenu),
+        [{ type: 'postback', label: '開啟地政小幫手', data: 'hghelp:v1:home' }, ...actionList(originalMenu)],
+      );
+    } else {
+      assert.deepEqual(menu, routeEvent(textEvent('宏國服務體驗'), options).messages[0]);
     }
-    assert.deepEqual(originalMenu, routeEvent(textEvent('宏國服務體驗'), options).messages[0]);
     const helperActions = actions(menu, 'postback').filter(action => action.data === 'hghelp:v1:home');
     assert.equal(helperActions.length, account === '@604gpqef' ? 1 : 0);
     assert.equal(actions(menu, 'postback').filter(action => action.data !== 'hghelp:v1:home').length, 6);
     assert.equal(actions(menu, 'message').length, 0);
-    assert.equal(actions(menu, 'uri').length, 0);
+    assert.equal(actions(menu, 'uri').length, account === '@604gpqef' ? 1 : 0);
     for (const action of actions(menu, 'postback').filter(item => item.data !== 'hghelp:v1:home')) {
       assert.ok(action.label.length <= 20);
       assert.notEqual(routeEvent(postEvent(action.data), options).route, 'invalid');

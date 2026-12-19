@@ -39,6 +39,13 @@ function selectAccount(req, res, next) {
 
 app.get(['/api', '/'], selectAccount, async (req, res) => {
   const account = req.serviceAccount;
+  if(req.query.faq==='readiness'&&account.key==='604gpqef'){
+    res.set('Cache-Control','no-store');
+    try{
+      const ready=await require('../lib/faq-insights').record(null);
+      return res.status(ready?200:503).json({ready});
+    }catch{return res.status(503).json({ready:false});}
+  }
   if (req.query.map === 'inquiry-readiness' && account.legacy) {
     res.set('Cache-Control', 'no-store');
     try {
@@ -86,7 +93,11 @@ app.get(['/api', '/'], selectAccount, async (req, res) => {
         const callback = await getPilotReply({type:'postback',mode:'active',source:{type:'user'},
           replyToken:'read-only-health-probe',postback:{data:'hghelp:v1:home'}},account.destination,{account:account.key});
         const button = JSON.stringify(welcomeProbe?.messages?.[1]||{}).includes('"data":"hghelp:v1:home"');
+        const voteAction=direct?.messages?.[0]?.contents?.body?.contents?.at(-1)?.contents?.[0]?.action;
+        const vote=voteAction&&await getPilotReply({type:'postback',mode:'active',source:{type:'user'},
+          replyToken:'read-only-health-probe',postback:{data:voteAction.data}},account.destination,{account:account.key});
         privateHelper.helper = { schema:1, enabled:config.enabled, revision:engine.hash(config),
+          feedback:vote?.route==='helper:feedback', compactWelcome:button&&welcomeProbe.messages[1].contents.contents.every(card=>card.footer?.contents?.length===3),
           directRoute:direct?.route||null, nativeSkipped:!original, chatSkipped:!chat,
           welcomeEntry:button&&callback?.route==='helper:home', reservedCount:require('../lib/oa604-routing').count,
           ready:home?.route === 'helper:home', active:config.items.filter(q=>q.enabled).length,
@@ -439,9 +450,15 @@ async function handleEvent(event, destination) {
   const pilotReply = await getPilotReply(event, destination);
   if (pilotReply) {
     if(pilotReply.state?.flow==='helper'&&!claimHelperEvent(event))return null;
+    if(pilotReply.route==='helper:feedback'){
+      const saved=await require('../lib/faq-insights').track(event,destination,pilotReply);
+      if(saved!==true)pilotReply.messages=[require('../lib/helper-engine').feedbackAck(saved===false)];
+    }
     // Reply only to the initiating chat; shared chats receive public guide only.
     // Never push, broadcast or write case records.
     const result = await client.replyMessage(event.replyToken, pilotReply.messages);
+    if(pilotReply.route==='helper:clarify'||pilotReply.route==='helper:unknown')
+      await require('../lib/faq-insights').track(event,destination,pilotReply);
     // Fixed UI categories only. Event counts are NOT distinct people, leads or revenue.
     console.info(JSON.stringify({ type: 'service_pilot_render', version: PILOT_VERSION,
       account: '@604gpqef', sourceType: event.source.type,
@@ -471,6 +488,7 @@ async function handleEvent(event, destination) {
       return await handleLoanDetail(event, rawText);
     }
 
+    if(event.source?.type==='user')await require('../lib/faq-insights').track(event,destination,null);
     return Promise.resolve(null);
 
   } catch (error) {
