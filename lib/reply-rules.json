@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "accounts": {
+    "604gpqef": [
+      {
+        "id": "spouse-guide",
+        "title": "夫妻贈與，先看哪一步？",
+        "keys": [
+          "夫妻贈與導覽"
+        ],
+        "text": "想把房子過戶給另一半？先看稅費，再看房貸。若準備換屋，還要確認買賣的先後順序。",
+        "links": [
+          {
+            "label": "看完整解說 · 1:38",
+            "url": "https://youtu.be/7qvnPT5kAsA"
+          },
+          {
+            "label": "贈與稅費 · 0:52",
+            "url": "https://youtu.be/lWG_Sgzp-w4"
+          },
+          {
+            "label": "首購資格 · 0:56",
+            "url": "https://youtu.be/9NXWf0m9NVc"
+          },
+          {
+            "label": "換屋順序 · 1:19",
+            "url": "https://youtu.be/-V3WqgMxUWU"
+          }
+        ],
+        "enabled": true
+      }
+    ],
+    "528scwxf": [
+      {
+        "id": "spouse-guide",
+        "title": "夫妻贈與，先看哪一步？",
+        "keys": [
+          "夫妻贈與導覽"
+        ],
+        "text": "想把房子過戶給另一半？先看稅費，再看房貸。若準備換屋，還要確認買賣的先後順序。",
+        "links": [
+          {
+            "label": "看完整解說 · 1:38",
+            "url": "https://youtu.be/7qvnPT5kAsA"
+          },
+          {
+            "label": "贈與稅費 · 0:52",
+            "url": "https://youtu.be/lWG_Sgzp-w4"
+          },
+          {
+            "label": "首購資格 · 0:56",
+            "url": "https://youtu.be/9NXWf0m9NVc"
+          },
+          {
+            "label": "換屋順序 · 1:19",
+            "url": "https://youtu.be/-V3WqgMxUWU"
+          }
+        ],
+        "enabled": true
+      }
+    ],
+    "375umdzq": [
+      {
+        "id": "spouse-guide",
+        "title": "夫妻贈與，先看哪一步？",
+        "keys": [
+          "夫妻贈與導覽"
+        ],
+        "text": "想把房子過戶給另一半？先看稅費，再看房貸。若準備換屋，還要確認買賣的先後順序。",
+        "links": [
+          {
+            "label": "看完整解說 · 1:38",
+            "url": "https://youtu.be/7qvnPT5kAsA"
+          },
+          {
+            "label": "贈與稅費 · 0:52",
+            "url": "https://youtu.be/lWG_Sgzp-w4"
+          },
+          {
+            "label": "首購資格 · 0:56",
+            "url": "https://youtu.be/9NXWf0m9NVc"
+          },
+          {
+            "label": "換屋順序 · 1:19",
+            "url": "https://youtu.be/-V3WqgMxUWU"
+          }
+        ],
+        "enabled": true
+      }
+    ]
+  }
+}

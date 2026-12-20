@@ -79,6 +79,8 @@ app.get(['/api', '/'], selectAccount, async (req, res) => {
     const configReady = isAccountConfigReady(account.key);
     const privateHelper = {};
     if (isAccountEnabled(account.key)) {
+      try { privateHelper.replyRules = require('../lib/reply-dispatch').probe(account.key); }
+      catch { privateHelper.replyRules = { ready:false }; }
       try {
         const config = require('../lib/helper-604.json');
         const engine = require('../lib/helper-engine');
@@ -454,7 +456,7 @@ function claimHelperEvent(event,destination) {
   return true;
 }
 async function preparePrivateReply(event,destination,reply) {
-  if(reply.state?.flow!=='helper'&&reply.route!=='welcome:cards')return true;
+  if(!['helper','selected-reply'].includes(reply.state?.flow)&&reply.route!=='welcome:cards')return true;
   if(!claimHelperEvent(event,destination))return false;
   if(reply.route==='helper:feedback'){
     const saved=await require('../lib/faq-insights').track(event,destination,reply);
