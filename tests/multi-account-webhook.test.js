@@ -297,6 +297,34 @@ test('signed account-specific HTTP webhook isolation with every external request
     assert.deepEqual(stored.map(x=>[x.account,x.kind]),[['@528scwxf','miss'],['@375umdzq','miss'],['@528scwxf','yes'],['@375umdzq','no']]);
   });
 
+  await t.test('new private guides travel through each signed webhook once, keeping their own return buttons', async () => {
+    const {guides}=require('../lib/reply-content');
+    const {render}=require('../lib/reply-dispatch');
+    const published=require('../lib/reply-rules.json');
+    for(const account of [{key:'604gpqef',destination:DEFAULT_DESTINATION}, ...accounts]){
+      const replies=account.key==='604gpqef'?legacyReplies:newReplies;
+      for(const rule of published.accounts[account.key]){
+        const guide=guides[rule.id];
+        if(!guide || !rule.enabled)continue;
+        for(const page of ['home',...guide.topics.map(x=>x.id),'back']){
+          const webhookEventId='fresh-'+rule.id+'-'+page;
+          const e={webhookEventId,replyToken:'local-'+webhookEventId,...(page==='home'?
+            {message:{type:'text',text:rule.keys[0]}}:
+            {type:'postback',postback:{data:guide.prefix+(page==='back'?'home':page)}})};
+          const submit=()=>account.key==='604gpqef'
+            ? request('/api',{destination:DEFAULT_DESTINATION,events:[{...event,...e}]})
+            : post(account,e);
+          const before=replies.length;
+          assert.equal((await submit()).status,200);
+          assert.equal((await submit()).status,200);
+          assert.equal(replies.length,before+1,account.key+' '+webhookEventId);
+          assert.deepEqual(replies.at(-1).messages,render(rule,page==='back'?'home':page).messages);
+          if(account.key!=='604gpqef')assert.equal(replies.at(-1).account,account.key);
+        }
+      }
+    }
+  });
+
   await t.test('each welcome requires its own independent trusted policy approval', async () => {
     const { buildWelcomeReply } = await import('../lib/flow-router.mjs');
     for (const selected of accounts) {

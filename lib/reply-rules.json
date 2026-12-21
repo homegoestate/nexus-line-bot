@@ -28,6 +28,110 @@
           }
         ],
         "enabled": true
+      },
+      {
+        "id": "inherit-guide",
+        "title": "家人過世，先辦哪件事？",
+        "keys": [
+          "繼承導覽"
+        ],
+        "text": "先確認期限，再慢慢整理文件。如果家人對房子的去留有不同想法，也可以從下面的例子開始談。",
+        "links": [
+          {
+            "label": "三人繼承一間房 · 1:50",
+            "url": "https://youtu.be/MvsPJbX0v0o"
+          },
+          {
+            "label": "三個孩子的打算 · 1:03",
+            "url": "https://youtu.be/-ln5RCDC-78"
+          },
+          {
+            "label": "賣房前先備資料 · 1:05",
+            "url": "https://youtu.be/ZWunzWPsX-0"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "sale-guide",
+        "title": "從簽約到交屋，怎麼走？",
+        "keys": [
+          "買賣導覽"
+        ],
+        "text": "買方先算要準備的錢，賣方先估能拿到的錢。已經談好價格了？接著看簽約和點交清單。",
+        "links": [
+          {
+            "label": "看買賣流程 · 1:42",
+            "url": "https://youtu.be/SMU-eSEVgEw"
+          },
+          {
+            "label": "買房契稅怎麼算 · 1:24",
+            "url": "https://youtu.be/gVl5b96T4oI"
+          },
+          {
+            "label": "賣掉後剩多少 · 1:01",
+            "url": "https://youtu.be/QxaOUVjIbPo"
+          },
+          {
+            "label": "驗屋發現漏水 · 0:56",
+            "url": "https://youtu.be/5Q3RR0_bMWA"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "gift-guide",
+        "title": "想把房子留給孩子？",
+        "keys": [
+          "贈與導覽"
+        ],
+        "text": "先想想過戶後誰住、誰繳貸款，自己還需要留多少生活費。也可以從幫付頭期款或親子買賣開始看。",
+        "links": [
+          {
+            "label": "送房前想想退休 · 1:55",
+            "url": "https://youtu.be/_Fbwai5qrOU"
+          },
+          {
+            "label": "房子怎麼傳給孩子 · 1:01",
+            "url": "https://youtu.be/AXT5s8wFALE"
+          },
+          {
+            "label": "爸媽幫付頭期款 · 1:41",
+            "url": "https://youtu.be/rDwi0_3tkDs"
+          },
+          {
+            "label": "親子買賣看金流 · 1:44",
+            "url": "https://youtu.be/ZDY2kQMyINI"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "loan-guide",
+        "title": "頭期款準備好了，夠嗎？",
+        "keys": [
+          "房貸導覽"
+        ],
+        "text": "銀行估價、每月還款和付款日期，都會影響您要準備的現金。選一個最想確認的問題。",
+        "links": [
+          {
+            "label": "自備款試算 · 1:40",
+            "url": "https://youtu.be/R8IIdMlVjuI"
+          },
+          {
+            "label": "自營收入怎麼備 · 0:46",
+            "url": "https://youtu.be/_IP-AllMO1o"
+          },
+          {
+            "label": "貸款但書怎麼寫 · 0:59",
+            "url": "https://youtu.be/g41dpqsjUI4"
+          },
+          {
+            "label": "第二戶自備款 · 2:25",
+            "url": "https://youtu.be/d6G1qNbLj3k"
+          }
+        ],
+        "enabled": true
       }
     ],
     "528scwxf": [
@@ -57,6 +161,110 @@
           }
         ],
         "enabled": true
+      },
+      {
+        "id": "inherit-guide",
+        "title": "家人過世，先辦哪件事？",
+        "keys": [
+          "繼承導覽"
+        ],
+        "text": "先確認期限，再慢慢整理文件。如果家人對房子的去留有不同想法，也可以從下面的例子開始談。",
+        "links": [
+          {
+            "label": "三人繼承一間房 · 1:50",
+            "url": "https://youtu.be/MvsPJbX0v0o"
+          },
+          {
+            "label": "三個孩子的打算 · 1:03",
+            "url": "https://youtu.be/-ln5RCDC-78"
+          },
+          {
+            "label": "賣房前先備資料 · 1:05",
+            "url": "https://youtu.be/ZWunzWPsX-0"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "sale-guide",
+        "title": "從簽約到交屋，怎麼走？",
+        "keys": [
+          "買賣導覽"
+        ],
+        "text": "買方先算要準備的錢，賣方先估能拿到的錢。已經談好價格了？接著看簽約和點交清單。",
+        "links": [
+          {
+            "label": "看買賣流程 · 1:42",
+            "url": "https://youtu.be/SMU-eSEVgEw"
+          },
+          {
+            "label": "買房契稅怎麼算 · 1:24",
+            "url": "https://youtu.be/gVl5b96T4oI"
+          },
+          {
+            "label": "賣掉後剩多少 · 1:01",
+            "url": "https://youtu.be/QxaOUVjIbPo"
+          },
+          {
+            "label": "驗屋發現漏水 · 0:56",
+            "url": "https://youtu.be/5Q3RR0_bMWA"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "gift-guide",
+        "title": "想把房子留給孩子？",
+        "keys": [
+          "贈與導覽"
+        ],
+        "text": "先想想過戶後誰住、誰繳貸款，自己還需要留多少生活費。也可以從幫付頭期款或親子買賣開始看。",
+        "links": [
+          {
+            "label": "送房前想想退休 · 1:55",
+            "url": "https://youtu.be/_Fbwai5qrOU"
+          },
+          {
+            "label": "房子怎麼傳給孩子 · 1:01",
+            "url": "https://youtu.be/AXT5s8wFALE"
+          },
+          {
+            "label": "爸媽幫付頭期款 · 1:41",
+            "url": "https://youtu.be/rDwi0_3tkDs"
+          },
+          {
+            "label": "親子買賣看金流 · 1:44",
+            "url": "https://youtu.be/ZDY2kQMyINI"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "loan-guide",
+        "title": "頭期款準備好了，夠嗎？",
+        "keys": [
+          "房貸導覽"
+        ],
+        "text": "銀行估價、每月還款和付款日期，都會影響您要準備的現金。選一個最想確認的問題。",
+        "links": [
+          {
+            "label": "自備款試算 · 1:40",
+            "url": "https://youtu.be/R8IIdMlVjuI"
+          },
+          {
+            "label": "自營收入怎麼備 · 0:46",
+            "url": "https://youtu.be/_IP-AllMO1o"
+          },
+          {
+            "label": "貸款但書怎麼寫 · 0:59",
+            "url": "https://youtu.be/g41dpqsjUI4"
+          },
+          {
+            "label": "第二戶自備款 · 2:25",
+            "url": "https://youtu.be/d6G1qNbLj3k"
+          }
+        ],
+        "enabled": true
       }
     ],
     "375umdzq": [
@@ -83,6 +291,110 @@
           {
             "label": "換屋順序 · 1:19",
             "url": "https://youtu.be/-V3WqgMxUWU"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "inherit-guide",
+        "title": "家人過世，先辦哪件事？",
+        "keys": [
+          "繼承導覽"
+        ],
+        "text": "先確認期限，再慢慢整理文件。如果家人對房子的去留有不同想法，也可以從下面的例子開始談。",
+        "links": [
+          {
+            "label": "三人繼承一間房 · 1:50",
+            "url": "https://youtu.be/MvsPJbX0v0o"
+          },
+          {
+            "label": "三個孩子的打算 · 1:03",
+            "url": "https://youtu.be/-ln5RCDC-78"
+          },
+          {
+            "label": "賣房前先備資料 · 1:05",
+            "url": "https://youtu.be/ZWunzWPsX-0"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "sale-guide",
+        "title": "從簽約到交屋，怎麼走？",
+        "keys": [
+          "買賣導覽"
+        ],
+        "text": "買方先算要準備的錢，賣方先估能拿到的錢。已經談好價格了？接著看簽約和點交清單。",
+        "links": [
+          {
+            "label": "看買賣流程 · 1:42",
+            "url": "https://youtu.be/SMU-eSEVgEw"
+          },
+          {
+            "label": "買房契稅怎麼算 · 1:24",
+            "url": "https://youtu.be/gVl5b96T4oI"
+          },
+          {
+            "label": "賣掉後剩多少 · 1:01",
+            "url": "https://youtu.be/QxaOUVjIbPo"
+          },
+          {
+            "label": "驗屋發現漏水 · 0:56",
+            "url": "https://youtu.be/5Q3RR0_bMWA"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "gift-guide",
+        "title": "想把房子留給孩子？",
+        "keys": [
+          "贈與導覽"
+        ],
+        "text": "先想想過戶後誰住、誰繳貸款，自己還需要留多少生活費。也可以從幫付頭期款或親子買賣開始看。",
+        "links": [
+          {
+            "label": "送房前想想退休 · 1:55",
+            "url": "https://youtu.be/_Fbwai5qrOU"
+          },
+          {
+            "label": "房子怎麼傳給孩子 · 1:01",
+            "url": "https://youtu.be/AXT5s8wFALE"
+          },
+          {
+            "label": "爸媽幫付頭期款 · 1:41",
+            "url": "https://youtu.be/rDwi0_3tkDs"
+          },
+          {
+            "label": "親子買賣看金流 · 1:44",
+            "url": "https://youtu.be/ZDY2kQMyINI"
+          }
+        ],
+        "enabled": true
+      },
+      {
+        "id": "loan-guide",
+        "title": "頭期款準備好了，夠嗎？",
+        "keys": [
+          "房貸導覽"
+        ],
+        "text": "銀行估價、每月還款和付款日期，都會影響您要準備的現金。選一個最想確認的問題。",
+        "links": [
+          {
+            "label": "自備款試算 · 1:40",
+            "url": "https://youtu.be/R8IIdMlVjuI"
+          },
+          {
+            "label": "自營收入怎麼備 · 0:46",
+            "url": "https://youtu.be/_IP-AllMO1o"
+          },
+          {
+            "label": "貸款但書怎麼寫 · 0:59",
+            "url": "https://youtu.be/g41dpqsjUI4"
+          },
+          {
+            "label": "第二戶自備款 · 2:25",
+            "url": "https://youtu.be/d6G1qNbLj3k"
           }
         ],
         "enabled": true
